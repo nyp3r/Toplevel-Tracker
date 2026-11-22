@@ -1,5 +1,7 @@
 package main
 
+import "vendor:ENet"
+import "core:math"
 import "core:strconv"
 import "core:c"
 import "core:fmt"
@@ -92,16 +94,22 @@ main :: proc() {
   defer rl.CloseWindow()
   rl.SetTargetFPS(165)
   padding: f32 = 100
-  period_hours := 8
+  period_hours := 24
   pixels_per_second := f32(state.screen_width - c.int(padding)*2) / f32(period_hours*60*60)
   colors: []rl.Color = {rl.ORANGE, rl.RED, rl.PURPLE, rl.BLUE, rl.GREEN, rl.YELLOW}
+  rects := ui_section_rectangles(30, {1, 2, 2, 1, 2, 1}, {100, 40, 80, 40, 150, 40})
 
   delta: f32
   for !rl.WindowShouldClose() {
     delta = rl.GetFrameTime()
 
+
     rl.BeginDrawing()
     rl.ClearBackground(rl.BLACK)
+
+    for rect in rects {
+      rl.DrawRectangleRec(rect, rl.ORANGE)
+    }
 
     for i, colors_i, last_end_time: int; i < len(sessions); i += 1 {
       start_time_seconds := time_to_seconds(sessions[i].start_time)
@@ -115,7 +123,7 @@ main :: proc() {
         rl.DrawRectangleRec(
           {
             padding + f32(start_time_seconds) * pixels_per_second,
-            padding + 30,
+            padding + 30 + 200,
             f32(sessions[i].duration) * pixels_per_second,
             20,
           },
@@ -126,7 +134,7 @@ main :: proc() {
         rl.DrawRectangleRec(
           {
             padding + f32(start_time_seconds) * pixels_per_second,
-            padding,
+            padding + 200,
             f32(sessions[i].duration) * pixels_per_second,
             20,
           },
@@ -172,4 +180,49 @@ string_to_datetime :: proc(datetime_str: string) -> datetime.DateTime{
 
 time_to_seconds :: proc(time: datetime.DateTime) -> int {
   return int(time.second) + int(time.minute) * 60 + int(time.hour) * 60 * 60
+}
+
+ui_section_rectangles :: proc(
+  element_height: f32,
+  row_numbers: [$ELEMENT_COUNT]u8,
+  widths: [ELEMENT_COUNT]f32,
+  max_horizontal_margin: f32 = -1, // make into gap
+  vertical_margin: f32 = 20,
+  scatter_evenly: bool = true,
+) -> (rects: [ELEMENT_COUNT]rl.Rectangle) {
+  // FIX:
+
+  last_row: u8 = 0
+
+  for i in 0..<ELEMENT_COUNT {
+    if row_numbers[i] > last_row do last_row = row_numbers[i]
+  }
+
+
+  for row in 0..<last_row+2 {
+    accumulated_widths: f32
+
+    element_count_in_row: int
+    for i in 0..<ELEMENT_COUNT {
+      if row_numbers[i] == row do element_count_in_row += 1
+    }
+
+    horizontal_margin: f32
+    if scatter_evenly {
+      widths := widths
+      sum := math.sum(widths[:])
+      horizontal_margin = (f32(state.screen_width) - sum) / f32(element_count_in_row)
+    }
+
+    for i in 0..<ELEMENT_COUNT {
+      if row_numbers[i] != row do continue
+      rects[i].height = element_height
+      rects[i].width = widths[i]
+      rects[i].x = f32(i + 1) * horizontal_margin + accumulated_widths
+      rects[i].y = f32(row_numbers[i]) * (element_height + vertical_margin)
+      accumulated_widths += widths[i]
+    }
+  }
+
+  return
 }
