@@ -83,12 +83,14 @@ void record_data(struct toplevel_data *toplevel) {
   sqlite3_stmt *stmt;
 
   rc = sqlite3_open("/home/nyp3r/Programming/toplevel-tracker/wayland/toplevel-record.db", &db);
+  printf("opening toplevel-record.db\n");
   if (rc) {
     fprintf(stderr, "record_data(): Can't open database: %s\n",
             sqlite3_errmsg(db));
     sqlite3_close(db);
     return;
   }
+  printf("successfully opened toplevel-record.db\n");
 
   // query commands
   rc = sqlite3_exec(db, CREATE_TABLE_TOPLEVELS, NULL, NULL, &zErrMsg);
